@@ -57,7 +57,7 @@ func initFn(cmd *cobra.Command, args []string) (*CmdResult, error) {
 		return nil, output.NewUsageError("CONFIG_INIT_FAILED", err.Error(), "Check that the config directory is writable.")
 	}
 
-	content := fmt.Sprintf("output = \"text\"\nregion = \"ap-guangzhou\"\ndomain = \"tencentags.com\"\ncloud_endpoint = \"ags.tencentcloudapi.com\"\n\n[auth]\nsecret_id = %q\nsecret_key = %q\n", sid, skey)
+	content := fmt.Sprintf("output = \"text\"\nregion = \"ap-guangzhou\"\ndomain = \"tencentags.com\"\ncloud_endpoint = \"ags.tencentcloudapi.com\"\n# session_endpoint = \"http://session-service:8080\"\n\n[auth]\nsecret_id = %q\nsecret_key = %q\n", sid, skey)
 	if sessionToken != "" {
 		content += fmt.Sprintf("token = %q\n", sessionToken)
 	}

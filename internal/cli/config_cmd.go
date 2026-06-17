@@ -68,14 +68,15 @@ func configShowFn(cmd *cobra.Command, args []string) (*CmdResult, error) {
 		"ConfigFile": config.ConfigFilePath(),
 		"Loaded":     config.ConfigFileLoaded(),
 		"Values": map[string]any{
-			"output":         map[string]any{"Value": cfg.Output, "Source": config.GetSource("output")},
-			"region":         map[string]any{"Value": cfg.Region, "Source": config.GetSource("region")},
-			"domain":         map[string]any{"Value": cfg.Domain, "Source": config.GetSource("domain")},
-			"cloud_endpoint": map[string]any{"Value": cfg.ControlPlaneEndpoint(), "Source": config.GetSource("cloud_endpoint")},
-			"secret_id":      map[string]any{"Present": secretIDPresent, "Source": secretIDSource},
-			"secret_key":     map[string]any{"Present": secretKeyPresent, "Source": secretKeySource},
-			"token":          map[string]any{"Present": tokenPresent, "Source": tokenSource, "Value": maskCredential(config.GetToken())},
-			"default_user":   map[string]any{"Value": cfg.Sandbox.DefaultUser, "Source": config.GetSource("default_user")},
+			"output":           map[string]any{"Value": cfg.Output, "Source": config.GetSource("output")},
+			"region":           map[string]any{"Value": cfg.Region, "Source": config.GetSource("region")},
+			"domain":           map[string]any{"Value": cfg.Domain, "Source": config.GetSource("domain")},
+			"cloud_endpoint":   map[string]any{"Value": cfg.ControlPlaneEndpoint(), "Source": config.GetSource("cloud_endpoint")},
+			"session_endpoint": map[string]any{"Value": cfg.SessionEndpoint, "Source": config.GetSource("session_endpoint")},
+			"secret_id":        map[string]any{"Present": secretIDPresent, "Source": secretIDSource},
+			"secret_key":       map[string]any{"Present": secretKeyPresent, "Source": secretKeySource},
+			"token":            map[string]any{"Present": tokenPresent, "Source": tokenSource, "Value": maskCredential(config.GetToken())},
+			"default_user":     map[string]any{"Value": cfg.Sandbox.DefaultUser, "Source": config.GetSource("default_user")},
 		},
 	}
 	return OK(data, func(w io.Writer) {
@@ -85,6 +86,7 @@ func configShowFn(cmd *cobra.Command, args []string) (*CmdResult, error) {
 			{Key: "region", Value: fmtSourced(cfg.Region, config.GetSource("region"))},
 			{Key: "domain", Value: fmtSourced(cfg.Domain, config.GetSource("domain"))},
 			{Key: "cloud_endpoint", Value: fmtSourced(cfg.ControlPlaneEndpoint(), config.GetSource("cloud_endpoint"))},
+			{Key: "session_endpoint", Value: fmtSourced(cfg.SessionEndpoint, config.GetSource("session_endpoint"))},
 			{Key: "secret_id", Value: formatAuthStatus(secretIDPresent, secretIDSource)},
 			{Key: "secret_key", Value: formatAuthStatus(secretKeyPresent, secretKeySource)},
 			{Key: "token", Value: formatSensitiveAuthStatus(tokenPresent, tokenSource, config.GetToken())},
@@ -101,14 +103,15 @@ func configSetFn(cmd *cobra.Command, args []string) (*CmdResult, error) {
 	}
 
 	validKeys := map[string]string{
-		"output":         "output",
-		"region":         "region",
-		"domain":         "domain",
-		"cloud_endpoint": "cloud_endpoint",
-		"secret_id":      "auth.secret_id",
-		"secret_key":     "auth.secret_key",
-		"token":          "auth.token",
-		"default_user":   "sandbox.default_user",
+		"output":           "output",
+		"region":           "region",
+		"domain":           "domain",
+		"cloud_endpoint":   "cloud_endpoint",
+		"session_endpoint": "session_endpoint",
+		"secret_id":        "auth.secret_id",
+		"secret_key":       "auth.secret_key",
+		"token":            "auth.token",
+		"default_user":     "sandbox.default_user",
 	}
 	if _, ok := validKeys[key]; !ok {
 		keys := make([]string, 0, len(validKeys))
@@ -148,6 +151,8 @@ func configSetFn(cmd *cobra.Command, args []string) (*CmdResult, error) {
 		cfg.Domain = value
 	case "cloud_endpoint":
 		cfg.CloudEndpoint = value
+	case "session_endpoint":
+		cfg.SessionEndpoint = value
 	case "secret_id":
 		cfg.Auth.SecretID = value
 	case "secret_key":
@@ -159,10 +164,11 @@ func configSetFn(cmd *cobra.Command, args []string) (*CmdResult, error) {
 	}
 
 	candidate := config.Config{
-		Output:        cfg.Output,
-		Region:        cfg.Region,
-		Domain:        cfg.Domain,
-		CloudEndpoint: cfg.CloudEndpoint,
+		Output:          cfg.Output,
+		Region:          cfg.Region,
+		Domain:          cfg.Domain,
+		CloudEndpoint:   cfg.CloudEndpoint,
+		SessionEndpoint: cfg.SessionEndpoint,
 		Auth: config.AuthConfig{
 			SecretID:  cfg.Auth.SecretID,
 			SecretKey: cfg.Auth.SecretKey,
@@ -218,12 +224,13 @@ func parseConfigSetArgs(_ *cobra.Command, args []string) (string, string, error)
 
 // configFile mirrors the TOML structure for marshal/unmarshal.
 type configFile struct {
-	Output        string            `toml:"output,omitempty"`
-	Region        string            `toml:"region,omitempty"`
-	Domain        string            `toml:"domain,omitempty"`
-	CloudEndpoint string            `toml:"cloud_endpoint,omitempty"`
-	Auth          configFileAuth    `toml:"auth"`
-	Sandbox       configFileSandbox `toml:"sandbox,omitempty"`
+	Output          string            `toml:"output,omitempty"`
+	Region          string            `toml:"region,omitempty"`
+	Domain          string            `toml:"domain,omitempty"`
+	CloudEndpoint   string            `toml:"cloud_endpoint,omitempty"`
+	SessionEndpoint string            `toml:"session_endpoint,omitempty"`
+	Auth            configFileAuth    `toml:"auth"`
+	Sandbox         configFileSandbox `toml:"sandbox,omitempty"`
 }
 
 type configFileAuth struct {

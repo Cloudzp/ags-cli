@@ -5,6 +5,7 @@
 # region = "ap-guangzhou"                      # Optional (default: ap-guangzhou)
 # domain = "tencentags.com"                    # Optional (default: tencentags.com)
 # cloud_endpoint = "ags.tencentcloudapi.com"   # Optional (default: ags.tencentcloudapi.com)
+# session_endpoint = "http://session-service:8080" # Optional internal session API endpoint; or set AGR_SESSION_ENDPOINT
 
 [auth]
 secret_id = ""    # Required

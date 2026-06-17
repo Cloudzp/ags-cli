@@ -16,12 +16,13 @@ import (
 
 // Config is the resolved AGR configuration from defaults, config file, env, and flags.
 type Config struct {
-	Output        string        `mapstructure:"output"`
-	Region        string        `mapstructure:"region"`
-	Domain        string        `mapstructure:"domain"`
-	CloudEndpoint string        `mapstructure:"cloud_endpoint"`
-	Auth          AuthConfig    `mapstructure:"auth"`
-	Sandbox       SandboxConfig `mapstructure:"sandbox"`
+	Output          string        `mapstructure:"output"`
+	Region          string        `mapstructure:"region"`
+	Domain          string        `mapstructure:"domain"`
+	CloudEndpoint   string        `mapstructure:"cloud_endpoint"`
+	SessionEndpoint string        `mapstructure:"session_endpoint"`
+	Auth            AuthConfig    `mapstructure:"auth"`
+	Sandbox         SandboxConfig `mapstructure:"sandbox"`
 }
 
 // AuthConfig holds TencentCloud credentials.
@@ -82,6 +83,7 @@ func Init() error {
 	viper.SetDefault("region", "")
 	viper.SetDefault("domain", "")
 	viper.SetDefault("cloud_endpoint", "")
+	viper.SetDefault("session_endpoint", "")
 
 	if cfgFile != "" {
 		viper.SetConfigFile(cfgFile)
@@ -100,6 +102,7 @@ func Init() error {
 	_ = viper.BindEnv("region", "AGR_REGION")
 	_ = viper.BindEnv("domain", "AGR_DOMAIN")
 	_ = viper.BindEnv("cloud_endpoint", "AGR_CLOUD_ENDPOINT")
+	_ = viper.BindEnv("session_endpoint", "AGR_SESSION_ENDPOINT")
 	_ = viper.BindEnv("auth.secret_id", "TENCENTCLOUD_SECRET_ID")
 	_ = viper.BindEnv("auth.secret_key", "TENCENTCLOUD_SECRET_KEY")
 	_ = viper.BindEnv("auth.token", "TENCENTCLOUD_TOKEN")
@@ -125,19 +128,21 @@ func Init() error {
 
 func initSources() {
 	sources = map[string]string{
-		"output":         "default",
-		"region":         "default",
-		"domain":         "default",
-		"cloud_endpoint": "default",
-		"secret_id":      "",
-		"secret_key":     "",
-		"token":          "",
-		"default_user":   "default",
+		"output":           "default",
+		"region":           "default",
+		"domain":           "default",
+		"cloud_endpoint":   "default",
+		"session_endpoint": "",
+		"secret_id":        "",
+		"secret_key":       "",
+		"token":            "",
+		"default_user":     "default",
 	}
 	assignSource("output", []string{"AGR_OUTPUT"}, "output")
 	assignSource("region", []string{"AGR_REGION"}, "region")
 	assignSource("domain", []string{"AGR_DOMAIN"}, "domain")
 	assignSource("cloud_endpoint", []string{"AGR_CLOUD_ENDPOINT"}, "cloud_endpoint")
+	assignSource("session_endpoint", []string{"AGR_SESSION_ENDPOINT"}, "session_endpoint")
 	assignSource("secret_id", []string{"TENCENTCLOUD_SECRET_ID"}, "auth.secret_id")
 	assignSource("secret_key", []string{"TENCENTCLOUD_SECRET_KEY"}, "auth.secret_key")
 	assignSource("token", []string{"TENCENTCLOUD_TOKEN"}, "auth.token")
@@ -250,6 +255,15 @@ func SetCloudEndpoint(endpoint string) {
 	setSource("cloud_endpoint", "flag")
 }
 
+// GetSessionEndpoint returns the internal session-service endpoint URL.
+func GetSessionEndpoint() string { return Get().SessionEndpoint }
+
+// SetSessionEndpoint sets the internal session-service endpoint override.
+func SetSessionEndpoint(endpoint string) {
+	Get().SessionEndpoint = endpoint
+	setSource("session_endpoint", "flag")
+}
+
 // GetAPIKey returns the legacy API key value, which is no longer configured.
 func GetAPIKey() string { return "" }
 
@@ -353,6 +367,11 @@ func validateBasics(c *Config) error {
 			return err
 		}
 	}
+	if c.SessionEndpoint != "" {
+		if err := validateSessionEndpoint(c.SessionEndpoint); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -371,6 +390,29 @@ func validateCloudEndpoint(endpoint string) error {
 	}
 	if u, err := url.Parse("https://" + endpoint); err != nil || u.Hostname() == "" || u.Host != endpoint {
 		return fmt.Errorf("invalid cloud endpoint: %s (must be a hostname)", endpoint)
+	}
+	return nil
+}
+
+func validateSessionEndpoint(endpoint string) error {
+	if endpoint == "" {
+		return fmt.Errorf("invalid session endpoint: empty (must be a complete URL like http://session-service:8080)")
+	}
+	if strings.ContainsAny(endpoint, " \t\r\n") {
+		return fmt.Errorf("invalid session endpoint: %s (must not contain whitespace)", endpoint)
+	}
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return fmt.Errorf("invalid session endpoint: %s (must be a complete URL like http://session-service:8080)", endpoint)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return fmt.Errorf("invalid session endpoint: %s (scheme must be http or https)", endpoint)
+	}
+	if u.Path != "" && u.Path != "/" {
+		return fmt.Errorf("invalid session endpoint: %s (must not include a path)", endpoint)
+	}
+	if u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("invalid session endpoint: %s (must not include query or fragment)", endpoint)
 	}
 	return nil
 }

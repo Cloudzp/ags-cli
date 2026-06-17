@@ -22,6 +22,7 @@ var (
 	region           string
 	domain           string
 	cloudEndpoint    string
+	sessionEndpoint  string
 	secretID         string
 	secretKey        string
 	tokenFlag        string
@@ -137,6 +138,7 @@ func init() {
 	rootCmd.PersistentFlags().StringVar(&region, "region", "", "Region for API access (default: ap-guangzhou)")
 	rootCmd.PersistentFlags().StringVar(&domain, "domain", "", "Data-plane base domain (default: tencentags.com)")
 	rootCmd.PersistentFlags().StringVar(&cloudEndpoint, "cloud-endpoint", "", "Control-plane API endpoint (default: ags.tencentcloudapi.com)")
+	rootCmd.PersistentFlags().StringVar(&sessionEndpoint, "session-endpoint", "", "Internal session-service endpoint URL (default: AGR_SESSION_ENDPOINT)")
 	rootCmd.PersistentFlags().StringVar(&secretID, "secret-id", "", "Tencent Cloud SecretID")
 	rootCmd.PersistentFlags().StringVar(&secretKey, "secret-key", "", "Tencent Cloud SecretKey")
 	rootCmd.PersistentFlags().StringVar(&tokenFlag, "token", "", "Tencent Cloud STS session token")
@@ -254,7 +256,7 @@ func extractHelpTopics(args []string) []string {
 			break
 		}
 		switch arg {
-		case "-o", "--output", "--config", "--secret-id", "--secret-key", "--token", "--region", "--domain", "--cloud-endpoint", "--jq":
+		case "-o", "--output", "--config", "--secret-id", "--secret-key", "--token", "--region", "--domain", "--cloud-endpoint", "--session-endpoint", "--jq":
 			skipNext = true
 			continue
 		case "--no-color", "--non-interactive", "-h", "--help":
@@ -263,7 +265,7 @@ func extractHelpTopics(args []string) []string {
 		if strings.HasPrefix(arg, "-o") || strings.HasPrefix(arg, "--output=") ||
 			strings.HasPrefix(arg, "--config=") || strings.HasPrefix(arg, "--secret-id=") ||
 			strings.HasPrefix(arg, "--secret-key=") || strings.HasPrefix(arg, "--token=") || strings.HasPrefix(arg, "--region=") ||
-			strings.HasPrefix(arg, "--domain=") || strings.HasPrefix(arg, "--cloud-endpoint=") || strings.HasPrefix(arg, "--jq=") {
+			strings.HasPrefix(arg, "--domain=") || strings.HasPrefix(arg, "--cloud-endpoint=") || strings.HasPrefix(arg, "--session-endpoint=") || strings.HasPrefix(arg, "--jq=") {
 			continue
 		}
 		if strings.HasPrefix(arg, "-") {
@@ -453,7 +455,7 @@ func extractCommandTokens(args []string) []string {
 			break
 		}
 		switch arg {
-		case "-o", "--output", "--config", "--secret-id", "--secret-key", "--token", "--region", "--domain", "--cloud-endpoint", "--jq":
+		case "-o", "--output", "--config", "--secret-id", "--secret-key", "--token", "--region", "--domain", "--cloud-endpoint", "--session-endpoint", "--jq":
 			skipNext = true
 			continue
 		case "--no-color", "--non-interactive", "-h", "--help", "--version", "-v":
@@ -462,7 +464,7 @@ func extractCommandTokens(args []string) []string {
 		if strings.HasPrefix(arg, "-o") || strings.HasPrefix(arg, "--output=") ||
 			strings.HasPrefix(arg, "--config=") || strings.HasPrefix(arg, "--secret-id=") ||
 			strings.HasPrefix(arg, "--secret-key=") || strings.HasPrefix(arg, "--token=") || strings.HasPrefix(arg, "--region=") ||
-			strings.HasPrefix(arg, "--domain=") || strings.HasPrefix(arg, "--cloud-endpoint=") || strings.HasPrefix(arg, "--jq=") {
+			strings.HasPrefix(arg, "--domain=") || strings.HasPrefix(arg, "--cloud-endpoint=") || strings.HasPrefix(arg, "--session-endpoint=") || strings.HasPrefix(arg, "--jq=") {
 			continue
 		}
 		if strings.HasPrefix(arg, "-") {
@@ -589,6 +591,11 @@ func applyRawGlobalArgs(args []string) {
 			i++
 		case strings.HasPrefix(arg, "--cloud-endpoint="):
 			cloudEndpoint = strings.TrimPrefix(arg, "--cloud-endpoint=")
+		case arg == "--session-endpoint" && i+1 < len(args):
+			sessionEndpoint = args[i+1]
+			i++
+		case strings.HasPrefix(arg, "--session-endpoint="):
+			sessionEndpoint = strings.TrimPrefix(arg, "--session-endpoint=")
 		case arg == "--debug":
 			debugFlag = true
 		case arg == "--no-color":
@@ -706,6 +713,9 @@ func initConfig() {
 	}
 	if rootCmd.PersistentFlags().Changed("cloud-endpoint") {
 		config.SetCloudEndpoint(cloudEndpoint)
+	}
+	if rootCmd.PersistentFlags().Changed("session-endpoint") {
+		config.SetSessionEndpoint(sessionEndpoint)
 	}
 	configuredOutput = config.GetOutput()
 	if outputFmt == "" && configuredOutput == "ndjson" {
