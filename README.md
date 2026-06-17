@@ -245,6 +245,26 @@ commands and `agr api call`). `--domain` only affects data-plane access. Both ca
 also be set via `cloud_endpoint` / `domain` in `~/.agr/config.toml` or
 `AGR_CLOUD_ENDPOINT` / `AGR_DOMAIN` environment variables.
 
+## Internal session API
+
+`agr session` commands use the internal Agent Engine session-service API instead
+of the Tencent Cloud control-plane API. Configure that endpoint separately:
+
+```bash
+export AGR_SESSION_ENDPOINT="http://21.234.58.90:8080"
+
+agr session list --app-name demo
+agr session create --app-name demo --user-id alice --session-id s-1 --state '{}'
+agr session get --app-name demo --user-id alice --session-id s-1
+agr session update-title --app-name demo --user-id alice --session-id s-1 --title "New title"
+agr session delete --app-name demo --user-id alice --session-id s-1
+```
+
+You can also persist the endpoint with
+`agr config set session_endpoint http://21.234.58.90:8080`, or pass
+`--session-endpoint` on a single command. This setting is independent from
+`cloud_endpoint`.
+
 ## Low-level API access
 
 For undocumented fields or debugging, use the raw API channel:
@@ -286,6 +306,7 @@ agr instance mobile ...          Mobile ADB operations
 
 agr tool list/create/fork/get/update/delete
 agr apikey create/list/delete
+agr session create/get/list/delete/update-title
 agr pre-cache-image-task create|get
 agr completion bash|zsh|fish|powershell
 ```
@@ -350,6 +371,7 @@ See `agr schema -o json --jq '.Data.ExitCodes'` for the full list.
 --jq              jq expression (only with -o json)
 --region          Tencent Cloud region (default: ap-guangzhou)
 --cloud-endpoint  Control-plane API endpoint (default: ags.tencentcloudapi.com)
+--session-endpoint Internal session-service endpoint URL
 --domain          Data-plane domain (default: tencentags.com)
 --secret-id       Tencent Cloud SecretID
 --secret-key      Tencent Cloud SecretKey
@@ -359,7 +381,7 @@ See `agr schema -o json --jq '.Data.ExitCodes'` for the full list.
 --debug           Write debug diagnostics to stderr
 ```
 
-Environment variables: `TENCENTCLOUD_SECRET_ID`, `TENCENTCLOUD_SECRET_KEY`, `TENCENTCLOUD_TOKEN`, `AGR_OUTPUT`, `AGR_REGION`, `AGR_CLOUD_ENDPOINT`, `AGR_DOMAIN`, `AGR_NON_INTERACTIVE`, `AGR_DEBUG`, `NO_COLOR`.
+Environment variables: `TENCENTCLOUD_SECRET_ID`, `TENCENTCLOUD_SECRET_KEY`, `TENCENTCLOUD_TOKEN`, `AGR_OUTPUT`, `AGR_REGION`, `AGR_CLOUD_ENDPOINT`, `AGR_SESSION_ENDPOINT`, `AGR_DOMAIN`, `AGR_NON_INTERACTIVE`, `AGR_DEBUG`, `NO_COLOR`.
 
 `AGR_OUTPUT` is intended for default `text` or `json` output. For streaming, pass `-o ndjson` explicitly with `agr instance code run --stream` or `agr instance exec --stream`.
 

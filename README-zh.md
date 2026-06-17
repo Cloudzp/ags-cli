@@ -226,6 +226,25 @@ debug_instance_id=$(agr instance debug --tool-id "$tool_id" \
 `cloud_endpoint` / `domain` 字段，或 `AGR_CLOUD_ENDPOINT` /
 `AGR_DOMAIN` 环境变量设置。两个开关相互独立。
 
+## 内部 Session API
+
+`agr session` 命令使用 Agent Engine 内部 session-service API，不走腾讯云
+控制面 API。需要单独配置 session endpoint：
+
+```bash
+export AGR_SESSION_ENDPOINT="http://21.234.58.90:8080"
+
+agr session list --app-name demo
+agr session create --app-name demo --user-id alice --session-id s-1 --state '{}'
+agr session get --app-name demo --user-id alice --session-id s-1
+agr session update-title --app-name demo --user-id alice --session-id s-1 --title "New title"
+agr session delete --app-name demo --user-id alice --session-id s-1
+```
+
+也可以通过 `agr config set session_endpoint http://21.234.58.90:8080`
+持久化配置，或在单次命令中传 `--session-endpoint`。该配置与
+`cloud_endpoint` 相互独立。
+
 ## 原始 API 调用
 
 每个已映射 API 操作的稳定入口仍是对应的资源命令。当需要调试或访问
@@ -268,6 +287,7 @@ agr instance mobile ...          Mobile ADB 操作
 
 agr tool list/create/fork/get/update/delete
 agr apikey create/list/delete
+agr session create/get/list/delete/update-title
 agr pre-cache-image-task create|get
 agr completion bash|zsh|fish|powershell
 ```
@@ -333,6 +353,7 @@ agr instance exec "$id" --stream -o ndjson -- tail -f app.log
 --jq              jq 表达式（仅 `-o json` 时生效）
 --region          腾讯云 region（默认：ap-guangzhou）
 --cloud-endpoint  控制面 API 端点（默认：ags.tencentcloudapi.com）
+--session-endpoint 内部 session-service endpoint URL
 --domain          数据面域名（默认：tencentags.com）
 --secret-id       腾讯云 SecretID
 --secret-key      腾讯云 SecretKey
@@ -342,7 +363,7 @@ agr instance exec "$id" --stream -o ndjson -- tail -f app.log
 ```
 
 环境变量：`TENCENTCLOUD_SECRET_ID`、`TENCENTCLOUD_SECRET_KEY`、
-`AGR_OUTPUT`、`AGR_REGION`、`AGR_CLOUD_ENDPOINT`、`AGR_DOMAIN`、
+`AGR_OUTPUT`、`AGR_REGION`、`AGR_CLOUD_ENDPOINT`、`AGR_SESSION_ENDPOINT`、`AGR_DOMAIN`、
 `AGR_NON_INTERACTIVE`、`AGR_DEBUG`、`NO_COLOR`。
 
 `AGR_OUTPUT` 适合作为 `text` 或 `json` 的默认输出配置。若要获取流式事件，请在
